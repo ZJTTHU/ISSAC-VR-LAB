@@ -14,11 +14,19 @@ import argparse
 import json
 import math
 import socket
+import sys
 from collections import deque
 from pathlib import Path
 
 import matplotlib
-matplotlib.use("Agg")
+# Saving uses a non-interactive backend; live / on-screen use a GUI backend.
+if "--save" in sys.argv and "--live" not in sys.argv:
+    matplotlib.use("Agg")
+else:
+    try:
+        matplotlib.use("MacOSX")
+    except Exception:
+        pass
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
 from mpl_toolkits.mplot3d.art3d import Line3DCollection
@@ -76,9 +84,11 @@ def reach_segs():
 
 
 class Preview:
-    def __init__(self, ax, trails=True, gaze=True, reach=False):
+    def __init__(self, ax, trails=True, gaze=True, reach=False, focus=False, turntable=False):
         self.ax = ax
         self.trails_on, self.gaze_on = trails, gaze
+        self.focus = focus
+        self.turntable = turntable
         self.hist = {k: deque(maxlen=TRAIL_LEN) for k in ("head", "left", "right")}
         draw_lab(ax)
         if reach:
@@ -95,11 +105,19 @@ class Preview:
         for key, col in (("head", "#f2b04a"), ("left", "#37d6de"), ("right", "#9fe870")):
             self.trail_lines[key], = ax.plot([], [], [], color=col, linewidth=1.0, alpha=0.6)
         self.gaze, = ax.plot([], [], [], color="#f2b04a", linewidth=1.0, alpha=0.8)
-        ax.set_xlim(-3.5, 3.5); ax.set_ylim(-3, 3); ax.set_zlim(0, 2.8)
-        ax.set_box_aspect((7, 6, 2.8))
+        if focus:
+            ax.set_xlim(-1.1, 1.1); ax.set_ylim(-1.6, 1.0); ax.set_zlim(0, 2.2)
+            ax.set_box_aspect((2.2, 2.6, 2.2))
+        else:
+            ax.set_xlim(-3.5, 3.5); ax.set_ylim(-3, 3); ax.set_zlim(0, 2.8)
+            ax.set_box_aspect((7, 6, 2.8))
         ax.view_init(elev=16, azim=-64)
         ax.set_axis_off()
         ax.set_facecolor(BG)
+
+    def set_view(self, frame, total):
+        if self.turntable:
+            self.ax.view_init(elev=18, azim=-64 + 360.0 * frame / max(total, 1))
 
     def update(self, packet):
         joints = ik.solve(packet)
@@ -150,11 +168,14 @@ def main():
     p.add_argument("--no-trails", action="store_true")
     p.add_argument("--no-gaze", action="store_true")
     p.add_argument("--reach", action="store_true")
+    p.add_argument("--focus", action="store_true", help="tight camera on the avatar")
+    p.add_argument("--turntable", action="store_true", help="orbit the camera 360°")
     args = p.parse_args()
 
     fig = plt.figure(figsize=(10, 7), facecolor=BG)
     ax = fig.add_subplot(projection="3d", facecolor=BG)
-    preview = Preview(ax, trails=not args.no_trails, gaze=not args.no_gaze, reach=args.reach)
+    preview = Preview(ax, trails=not args.no_trails, gaze=not args.no_gaze,
+                      reach=args.reach, focus=args.focus, turntable=args.turntable)
 
     if args.live:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -183,8 +204,12 @@ def main():
             print(f"Saved {args.save}")
         return
 
-    anim = FuncAnimation(fig, lambda i: preview.update(frames[i % len(frames)]),
-                         frames=len(frames), interval=1000 / args.fps, blit=False)
+    def step(i):
+        preview.set_view(i, len(frames))
+        return preview.update(frames[i % len(frames)])
+
+    anim = FuncAnimation(fig, step, frames=len(frames),
+                         interval=1000 / args.fps, blit=False)
     if args.save:
         args.save.parent.mkdir(parents=True, exist_ok=True)
         if args.save.suffix.lower() == ".gif":

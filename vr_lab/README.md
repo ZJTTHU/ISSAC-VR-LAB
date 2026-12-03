@@ -58,6 +58,19 @@ python vr_lab/preview_pose.py --live --port 8765                  # 实时接收
 ```
 
 `--reach` 叠加手臂可达域包络，`--no-trails` / `--no-gaze` 关闭对应叠层。
+`--focus` 把相机收紧到化身，`--turntable` 让相机环绕 360°，适合汇报展示。
+
+### 无 RTX 设备的汇报演示
+
+不需要 Isaac Sim / GPU 即可现场演示：
+
+```bash
+./vr_lab/demo_live.sh 30        # 一键实时演示：UDP 推流驱动 3D 预览窗口
+```
+
+或直接用预生成的展示素材：`preview.gif`（全景）、`preview_focus.gif`（聚焦化身）、
+`preview_turntable.gif`（环绕转台）。想要照片级静帧，可在装有 Blender 的机器上跑
+`render_blender.py`——它用 Cycles **CPU** 渲染，同样不需要 RTX。
 
 ## 用 Blender 渲染
 
