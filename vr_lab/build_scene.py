@@ -147,16 +147,14 @@ def build(output):
     part(spine, "Torso", (0, 0, .21), (.245, .135, .275), "suit", "round")
     part(spine, "Chest", (0, -.13, .29), (.127, .025, .064), "cyan", "round")
     part(spine, "Backpack", (0, .14, .24), (.16, .05, .18), "panel", "round")
-    part(spine, "Neck", (0, 0, .47), (.065, .061, .084), "skin", "round")
+    part(spine, "Neck", (0, 0, .52), (.065, .061, .11), "skin", "round")
 
     head = frame(f"{avatar}/Head", (0, 0, 1.66))
-    part(head, "HeadSkin", (0, 0, 0), (.115, .12, .145), "skin", "round")
-    part(head, "Hair", (0, .025, .055), (.122, .128, .115), "hair", "round")
-    part(head, "Visor", (0, -.108, .012), (.118, .05, .05), "rubber", "round")
-    part(head, "Strap", (0, .03, .01), (.123, .11, .028), "rubber", "round")
-    for sign, label in [(1, "Left"), (-1, "Right")]:
-        part(head, f"Eye{label}", (sign*.045, -.118, .005), (.022, .01, .014), "rubber", "round")
-        part(head, f"Sensor{label}", (sign*.085, -.09, .07), (.012, .012, .012), "amber", "round")
+    # Scan-level head (Lee Perry-Smith, CC-BY Infinite-Realities), head+neck only.
+    scan = UsdGeom.Xform.Define(stage, f"{head}/HeadScan")
+    scan.GetPrim().GetReferences().AddReference("assets/head.usdc")
+    part(head, "Visor", (0, -.096, .05), (.088, .042, .03), "rubber", "round")
+    part(head, "Strap", (0, .02, .05), (.10, .098, .018), "rubber", "round")
     head_prim = stage.GetPrimAtPath(head)
     UsdPhysics.RigidBodyAPI.Apply(head_prim).CreateKinematicEnabledAttr(True)
     collide(head_prim, "convexHull")
@@ -168,11 +166,13 @@ def build(output):
         part(avatar, f"Foot{label}", (sign*.136, -.063, .11), (.092, .173, .077), "navy", "round")
 
         grip = frame(f"{avatar}/{label}Hand", (sign*.343, -.105, .949))
-        part(grip, "Glove", (0, 0, 0), (.062, .066, .083), "navy", "round")
-        part(grip, "Pad", (0, -.056, .018), (.038, .016, .042), "cyan", "round")
-        for fi, fx in enumerate([-.033, -.011, .011, .033]):
-            part(grip, f"Finger{fi}", (fx, -.078, -.012), (.011, .03, .011), "skin", "round")
-        part(grip, "Thumb", (.05, -.035, .0), (.012, .026, .012), "skin", "round")
+        part(grip, "Glove", (0, .01, .01), (.06, .05, .05), "navy", "round")
+        part(grip, "Pad", (0, -.02, .05), (.038, .03, .012), "cyan", "round")
+        for fi, fx in enumerate([-.036, -.012, .012, .036]):
+            part(grip, f"Finger{fi}a", (fx, -.06, -.005), (.011, .026, .011), "skin", "round")
+            part(grip, f"Finger{fi}b", (fx, -.092, -.012), (.010, .022, .010), "skin", "round")
+        part(grip, "ThumbA", (.055, -.02, .0), (.012, .024, .012), "skin", "round")
+        part(grip, "ThumbB", (.07, -.045, -.005), (.011, .02, .011), "skin", "round")
         # VR controller held in the glove.
         part(grip, "ControllerBody", (0, -.02, -.05), (.028, .03, .07), "rubber", "round")
         part(grip, "ControllerRing", (0, -.02, .05), (.055, .055, .012), "amber", "round")

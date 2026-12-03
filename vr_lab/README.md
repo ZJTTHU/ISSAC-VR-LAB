@@ -7,10 +7,15 @@
 
 ![本地 3D 预览](preview.gif)
 
-化身已拟人化：平滑细分曲面、皮肤/头发材质、手指与 VR 面罩。下面是 Blender
-Cycles **CPU** 渲染的照片级静帧（无需 RTX）：
+化身已拟人化：平滑细分曲面、皮肤/手套材质、**扫描级人头**（Lee Perry-Smith，CC-BY，
+见 `assets/ATTRIBUTION.md`）+ VR 面罩 + **露指手套分指手**。下面是 Blender Cycles
+**CPU** 渲染的照片级静帧（无需 RTX）：
 
 ![Blender CPU 照片级渲染](avatar_real.png)
+
+头 + 手特写（扫描人头 + 分指露指手套）：
+
+![头手特写](avatar_headhand.png)
 
 ## 目录结构
 
@@ -26,7 +31,9 @@ vr_lab/
   preview_pose.py         本地 matplotlib 3D 预览（demo/replay/live/单帧，导出 GIF）
   send_pose.py            UDP 推流 / 回放 / 录制
   motion.py               演示动作生成器
-  render_blender.py       Blender Cycles 渲染
+  render_blender.py       Blender Cycles 渲染（--cam-pos/--cam-target/--lens/--portrait）
+  body_mesh.py            本地实体化身网格（--solid 预览用）
+  assets/                 扫描人头 glb/usdc + normalize_head.py + ATTRIBUTION.md
 exts/vr_lab/              可选 Isaac Sim 扩展（作为平台项目加载）
 ```
 
