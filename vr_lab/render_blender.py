@@ -33,6 +33,11 @@ def render(source, output, samples, scale):
         raise RuntimeError(f"Unable to import {source}")
     if not any(obj.type == "MESH" and obj.name.startswith("Helmet") for obj in bpy.context.scene.objects):
         raise RuntimeError("Imported USD stage is missing the avatar")
+    # The stage now ships its own lights and guide-purpose debug curves; drop
+    # them so this script's curated three-point lighting stays in control.
+    for obj in list(bpy.context.scene.objects):
+        if obj.type in {"LIGHT", "CURVE"}:
+            bpy.data.objects.remove(obj, do_unlink=True)
     bpy.ops.object.camera_add(location=(2.65, -4.60, 2.58))
     camera = bpy.context.object
     camera.data.lens = 42

@@ -1,0 +1,1 @@
+from .extension import VrLabExtension  # noqa: F401

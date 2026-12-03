@@ -1,0 +1,18 @@
+[package]
+title = "VR Lab Avatar"
+version = "1.1.0"
+description = "Opens the VR lab USD stage and drives the avatar from local UDP pose packets."
+category = "Simulation"
+keywords = ["vr", "avatar", "isaac", "usd"]
+
+[dependencies]
+"omni.usd" = {}
+"omni.timeline" = {}
+"omni.kit.app" = {}
+
+[[python.module]]
+name = "vr_lab"
+
+[settings]
+exts."vr_lab".pose_port = 8765
+exts."vr_lab".debug_overlays = false
