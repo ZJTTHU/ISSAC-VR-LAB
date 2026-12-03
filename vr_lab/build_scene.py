@@ -82,6 +82,9 @@ def build(output):
         "cyan": make_material(stage, "Cyan", (.02, .57, .63), .22),
         "amber": make_material(stage, "Amber", (.92, .34, .08), .1),
         "rubber": make_material(stage, "Rubber", (.025, .04, .055), 0.0, .6),
+        "skin": make_material(stage, "Skin", (.83, .62, .52), 0.0, .5),
+        "hair": make_material(stage, "Hair", (.10, .08, .06), 0.0, .7),
+        "suit": make_material(stage, "Suit", (.16, .22, .30), .15, .45),
     }
     geometries = {"box": box_geometry(), "round": sphere_geometry()}
 
@@ -98,7 +101,8 @@ def build(output):
                                for point in points])
         mesh.CreateFaceVertexCountsAttr([len(face) for face in faces])
         mesh.CreateFaceVertexIndicesAttr([vertex for face in faces for vertex in face])
-        mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+        mesh.CreateSubdivisionSchemeAttr(
+            UsdGeom.Tokens.catmullClark if shape == "round" else UsdGeom.Tokens.none)
         mesh.CreateExtentAttr([Gf.Vec3f(*(-v for v in size)), Gf.Vec3f(*size)])
         mesh.AddTranslateOp().Set(Gf.Vec3d(*position))
         UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(materials[material])
@@ -140,31 +144,35 @@ def build(output):
     avatar = frame("/World/Avatar")
     part(avatar, "Pelvis", (0, 0, .95), (.19, .11, .14), "navy", "round")
     spine = frame(f"{avatar}/Spine", SPINE_PIVOT)
-    part(spine, "Torso", (0, 0, .21), (.245, .135, .275), "ivory", "round")
+    part(spine, "Torso", (0, 0, .21), (.245, .135, .275), "suit", "round")
     part(spine, "Chest", (0, -.13, .29), (.127, .025, .064), "cyan", "round")
     part(spine, "Backpack", (0, .14, .24), (.16, .05, .18), "panel", "round")
-    part(spine, "Neck", (0, 0, .47), (.065, .061, .084), "rubber", "round")
+    part(spine, "Neck", (0, 0, .47), (.065, .061, .084), "skin", "round")
 
     head = frame(f"{avatar}/Head", (0, 0, 1.66))
-    part(head, "Helmet", (0, 0, 0), (.143, .133, .166), "ivory", "round")
-    part(head, "Visor", (0, -.102, .023), (.128, .055, .073), "rubber", "round")
-    part(head, "Strap", (0, .03, .01), (.146, .12, .03), "rubber", "round")
+    part(head, "HeadSkin", (0, 0, 0), (.115, .12, .145), "skin", "round")
+    part(head, "Hair", (0, .025, .055), (.122, .128, .115), "hair", "round")
+    part(head, "Visor", (0, -.108, .012), (.118, .05, .05), "rubber", "round")
+    part(head, "Strap", (0, .03, .01), (.123, .11, .028), "rubber", "round")
     for sign, label in [(1, "Left"), (-1, "Right")]:
-        part(head, f"Eye{label}", (sign*.051, -.152, .027), (.031, .012, .018), "cyan", "round")
-        part(head, f"Sensor{label}", (sign*.09, -.11, .09), (.014, .014, .014), "amber", "round")
+        part(head, f"Eye{label}", (sign*.045, -.118, .005), (.022, .01, .014), "rubber", "round")
+        part(head, f"Sensor{label}", (sign*.085, -.09, .07), (.012, .012, .012), "amber", "round")
     head_prim = stage.GetPrimAtPath(head)
     UsdPhysics.RigidBodyAPI.Apply(head_prim).CreateKinematicEnabledAttr(True)
     collide(head_prim, "convexHull")
 
     for sign, label in [(1, "Left"), (-1, "Right")]:
-        part(avatar, f"Thigh{label}", (sign*.121, 0, .75), (.089, .088, .208), "ivory", "round")
+        part(avatar, f"Thigh{label}", (sign*.121, 0, .75), (.089, .088, .208), "suit", "round")
         part(avatar, f"Knee{label}", (sign*.131, -.012, .55), (.076, .082, .075), "amber", "round")
-        part(avatar, f"Shin{label}", (sign*.133, 0, .33), (.076, .081, .203), "ivory", "round")
+        part(avatar, f"Shin{label}", (sign*.133, 0, .33), (.076, .081, .203), "suit", "round")
         part(avatar, f"Foot{label}", (sign*.136, -.063, .11), (.092, .173, .077), "navy", "round")
 
         grip = frame(f"{avatar}/{label}Hand", (sign*.343, -.105, .949))
         part(grip, "Glove", (0, 0, 0), (.062, .066, .083), "navy", "round")
         part(grip, "Pad", (0, -.056, .018), (.038, .016, .042), "cyan", "round")
+        for fi, fx in enumerate([-.033, -.011, .011, .033]):
+            part(grip, f"Finger{fi}", (fx, -.078, -.012), (.011, .03, .011), "skin", "round")
+        part(grip, "Thumb", (.05, -.035, .0), (.012, .026, .012), "skin", "round")
         # VR controller held in the glove.
         part(grip, "ControllerBody", (0, -.02, -.05), (.028, .03, .07), "rubber", "round")
         part(grip, "ControllerRing", (0, -.02, .05), (.055, .055, .012), "amber", "round")
@@ -178,7 +186,7 @@ def build(output):
         part(avatar, f"Shoulder{label}", (sign*.218, 0, 1.36), (.096, .097, .092), "amber", "round")
         frame(f"{avatar}/{label}Elbow")
         part(f"{avatar}/{label}Elbow", "Joint", (0, 0, 0), (.055, .055, .055), "rubber", "round")
-        for segment, material in [("UpperArm", "ivory"), ("Forearm", "ivory")]:
+        for segment, material in [("UpperArm", "suit"), ("Forearm", "suit")]:
             path = frame(f"{avatar}/{label}{segment}")
             UsdGeom.Xformable(stage.GetPrimAtPath(path)).AddScaleOp().Set(Gf.Vec3f(1))
             part(path, "Shell", (0, 0, 0), (.067, .071, .5), material, "round")

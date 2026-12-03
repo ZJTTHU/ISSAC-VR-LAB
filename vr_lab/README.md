@@ -7,6 +7,11 @@
 
 ![本地 3D 预览](preview.gif)
 
+化身已拟人化：平滑细分曲面、皮肤/头发材质、手指与 VR 面罩。下面是 Blender
+Cycles **CPU** 渲染的照片级静帧（无需 RTX）：
+
+![Blender CPU 照片级渲染](avatar_real.png)
+
 ## 目录结构
 
 ```
@@ -59,6 +64,7 @@ python vr_lab/preview_pose.py --live --port 8765                  # 实时接收
 
 `--reach` 叠加手臂可达域包络，`--no-trails` / `--no-gaze` 关闭对应叠层。
 `--focus` 把相机收紧到化身，`--turntable` 让相机环绕 360°，适合汇报展示。
+`--solid` 用着色实体网格代替火柴人线条（见 `preview_solid.gif`），更接近模型观感。
 
 ### 无 RTX 设备的汇报演示
 

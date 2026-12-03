@@ -31,7 +31,7 @@ def render(source, output, samples, scale):
         raise FileNotFoundError(source)
     if "FINISHED" not in bpy.ops.wm.usd_import(filepath=str(source)):
         raise RuntimeError(f"Unable to import {source}")
-    if not any(obj.type == "MESH" and obj.name.startswith("Helmet") for obj in bpy.context.scene.objects):
+    if not any(obj.type == "MESH" and obj.name.startswith("HeadSkin") for obj in bpy.context.scene.objects):
         raise RuntimeError("Imported USD stage is missing the avatar")
     # The stage now ships its own lights and guide-purpose debug curves; drop
     # them so this script's curated three-point lighting stays in control.

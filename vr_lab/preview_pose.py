@@ -29,9 +29,10 @@ else:
         pass
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
-from mpl_toolkits.mplot3d.art3d import Line3DCollection
+from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 
 import ik
+import body_mesh
 from motion import demo_pose
 from scene_config import LAB, REACH, SHOULDER_X, SHOULDER_Z, SKELETON_EDGES, TRAIL_LEN
 
@@ -84,11 +85,14 @@ def reach_segs():
 
 
 class Preview:
-    def __init__(self, ax, trails=True, gaze=True, reach=False, focus=False, turntable=False):
+    def __init__(self, ax, trails=True, gaze=True, reach=False, focus=False,
+                 turntable=False, solid=False):
         self.ax = ax
         self.trails_on, self.gaze_on = trails, gaze
         self.focus = focus
         self.turntable = turntable
+        self.solid = solid
+        self._body_cols = None
         self.hist = {k: deque(maxlen=TRAIL_LEN) for k in ("head", "left", "right")}
         draw_lab(ax)
         if reach:
@@ -119,16 +123,35 @@ class Preview:
         if self.turntable:
             self.ax.view_init(elev=18, azim=-64 + 360.0 * frame / max(total, 1))
 
+    def _draw_solid(self, joints):
+        parts = body_mesh.body_parts(joints)
+        if self._body_cols is None:
+            self._body_cols = []
+            for verts, faces, color in parts:
+                col = Poly3DCollection([verts[f] for f in faces], zorder=4)
+                col.set_facecolor(body_mesh.shade(verts, faces, color))
+                col.set_edgecolor("none")
+                self.ax.add_collection3d(col)
+                self._body_cols.append(col)
+        else:
+            for col, (verts, faces, color) in zip(self._body_cols, parts):
+                col.set_verts([verts[f] for f in faces])
+                col.set_facecolor(body_mesh.shade(verts, faces, color))
+
     def update(self, packet):
         joints = ik.solve(packet)
-        for (a, b), line in self.skel.items():
-            pa, pb = joints[a], joints[b]
-            line.set_data_3d([pa[0], pb[0]], [pa[1], pb[1]], [pa[2], pb[2]])
+        if self.solid:
+            self._draw_solid(joints)
+        else:
+            for (a, b), line in self.skel.items():
+                pa, pb = joints[a], joints[b]
+                line.set_data_3d([pa[0], pb[0]], [pa[1], pb[1]], [pa[2], pb[2]])
+            hp = joints["head"]
+            self.head.set_data_3d([hp[0]], [hp[1]], [hp[2]])
+            for side in ("l", "r"):
+                p = joints[f"hand_{side}"]
+                self.hands[side].set_data_3d([p[0]], [p[1]], [p[2]])
         hp = joints["head"]
-        self.head.set_data_3d([hp[0]], [hp[1]], [hp[2]])
-        for side in ("l", "r"):
-            p = joints[f"hand_{side}"]
-            self.hands[side].set_data_3d([p[0]], [p[1]], [p[2]])
         self.hist["head"].append(hp)
         self.hist["left"].append(joints["hand_l"])
         self.hist["right"].append(joints["hand_r"])
@@ -170,12 +193,14 @@ def main():
     p.add_argument("--reach", action="store_true")
     p.add_argument("--focus", action="store_true", help="tight camera on the avatar")
     p.add_argument("--turntable", action="store_true", help="orbit the camera 360°")
+    p.add_argument("--solid", action="store_true", help="shaded solid body instead of stick lines")
     args = p.parse_args()
 
     fig = plt.figure(figsize=(10, 7), facecolor=BG)
     ax = fig.add_subplot(projection="3d", facecolor=BG)
     preview = Preview(ax, trails=not args.no_trails, gaze=not args.no_gaze,
-                      reach=args.reach, focus=args.focus, turntable=args.turntable)
+                      reach=args.reach, focus=args.focus, turntable=args.turntable,
+                      solid=args.solid)
 
     if args.live:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
