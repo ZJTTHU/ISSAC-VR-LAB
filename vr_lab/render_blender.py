@@ -25,7 +25,9 @@ def light(name, location, power, color, size, target):
     aim(obj, target)
 
 
-def render(source, output, samples, scale):
+def render(source, output, samples, scale,
+           cam_pos=(2.65, -4.60, 2.58), cam_target=(0, .39, .98), lens=42,
+           portrait=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if not source.is_file():
         raise FileNotFoundError(source)
@@ -38,10 +40,10 @@ def render(source, output, samples, scale):
     for obj in list(bpy.context.scene.objects):
         if obj.type in {"LIGHT", "CURVE"}:
             bpy.data.objects.remove(obj, do_unlink=True)
-    bpy.ops.object.camera_add(location=(2.65, -4.60, 2.58))
+    bpy.ops.object.camera_add(location=cam_pos)
     camera = bpy.context.object
-    camera.data.lens = 42
-    aim(camera, (0, .39, .98))
+    camera.data.lens = lens
+    aim(camera, cam_target)
     scene = bpy.context.scene
     scene.camera = camera
     light("Key", (-2.5, -2, 4.6), 780, (.78, .91, 1), 3, (0, 0, 1))
@@ -55,8 +57,8 @@ def render(source, output, samples, scale):
     scene.cycles.device = "CPU"
     scene.cycles.samples = samples
     scene.cycles.use_denoising = True
-    scene.render.resolution_x = 1100
-    scene.render.resolution_y = 820
+    scene.render.resolution_x = 820 if portrait else 1100
+    scene.render.resolution_y = 1100 if portrait else 820
     scene.render.resolution_percentage = scale
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = str(output)
@@ -70,5 +72,10 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=ROOT / "renders" / "lab.png")
     parser.add_argument("--samples", type=int, default=24)
     parser.add_argument("--scale", type=int, default=100)
+    parser.add_argument("--cam-pos", type=float, nargs=3, default=(2.65, -4.60, 2.58))
+    parser.add_argument("--cam-target", type=float, nargs=3, default=(0, .39, .98))
+    parser.add_argument("--lens", type=float, default=42)
+    parser.add_argument("--portrait", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
-    render(args.source.resolve(), args.output.resolve(), args.samples, args.scale)
+    render(args.source.resolve(), args.output.resolve(), args.samples, args.scale,
+           tuple(args.cam_pos), tuple(args.cam_target), args.lens, args.portrait)
